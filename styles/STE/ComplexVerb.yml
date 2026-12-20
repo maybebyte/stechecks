@@ -1,0 +1,14 @@
+extends: sequence
+message: "STE.ComplexVerb: An auxiliary precedes a participle. Review whether a simpler tense preserves the meaning."
+level: suggestion
+ignorecase: true
+tokens:
+  - pattern: '\b(?:have|has|had|am|is|are|was|were)\b'
+  # Vale tags "cooling" in "These are cooling fans" as a participle.
+  # Limit both constructions to the eight action verbs tested here.
+  - tag: 'VBN|VBG'
+    pattern: '\b(?:updated|changed|restarted|installed|run|expired|copied|caused|updating|changing|restarting|installing|running|expiring|copying|causing)\b'
+# Keep the two pairings distinct: exclude have + -ing and be + past participle.
+exceptions:
+  - '(?i)\b(?:have|has|had)\s+\w+ing\b'
+  - '(?i)\b(?:am|is|are|was|were)\b(?!\s+\w+ing\b)'

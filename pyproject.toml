@@ -1,0 +1,37 @@
+[project]
+name = "stechecks"
+version = "0.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "basedpyright",
+    "hypothesis",
+    "pytest>=8",
+    "ruff",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["--strict-config", "--strict-markers", "--import-mode=importlib"]
+markers = ["property: property-based tests using Hypothesis"]
+norecursedirs = [".*", "__pycache__"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = [".*cache", ".hypothesis"]
+force-exclude = true
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.basedpyright]
+include = ["tests"]
+exclude = ["**/__pycache__", "**/.*cache", "**/.hypothesis"]
+pythonVersion = "3.11"
+typeCheckingMode = "recommended"
+failOnWarnings = true
+reportMissingImports = "error"

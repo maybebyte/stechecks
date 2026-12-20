@@ -1,0 +1,26 @@
+extends: script
+message: "STE.ListItems: Review the capitalization and punctuation of this list item."
+level: suggestion
+# Vale supplies one item at a time, so the final period is not observable.
+scope: list.md
+script: |
+  text := import("text")
+  matches := []
+  first := text.re_find(`^([A-Z]?[a-z]+|[A-Z]+)\s`, scope, 1)
+  if !is_undefined(first) {
+    word := first[0][1]
+    if text.re_match(`^[a-z]+$`, word.text) {
+      matches = append(matches, {
+        begin: 0, end: word.end,
+        message: "STE.ListItems: This item starts with a lowercase word. Review its capitalization."
+      })
+    }
+    comma := text.re_find(`,\s*$`, scope, 1)
+    if !is_undefined(comma) {
+      pos := comma[0][0].begin
+      matches = append(matches, {
+        begin: pos, end: pos + 1,
+        message: "STE.ListItems: This item ends with a comma. Review its punctuation."
+      })
+    }
+  }

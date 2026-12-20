@@ -1,0 +1,7 @@
+extends: existence
+message: "Semicolon found. Write two separate sentences instead."
+level: warning
+scope: text
+nonword: true
+tokens:
+  - ';'

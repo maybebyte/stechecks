@@ -1,0 +1,44 @@
+extends: script
+message: "Paragraph length estimate exceeds the limit of ${max} sentences. Split this paragraph."
+level: suggestion
+scope: paragraph
+params:
+  max: 6
+script: |
+  text := import("text")
+  matches := []
+  // Markdown list items are outside paragraph scope. Plain text can
+  // include a list in a single paragraph; don't count its bullets as stops.
+  marker := `(?m)^[ \t]*(?:[-+•*]|\d+[.)])[ \t]+`
+  s := scope
+  if !text.re_match(marker, s) {
+    // As in SentenceLength, shield grouped punctuation before finding stops.
+    guards := `(?i:\b(?:e\.g\.|i\.e\.|a\.m\.|p\.m\.))|\b(?:[A-Za-z]\.){2,}|\bNo\.\s*\d|(?:^|[^\p{L}\p{N}])(?:\p{Lu}\.\s+)+\p{Lu}`
+    for pattern in [`"[^"“”]*"|“[^"“”]*”`, `\([^()]*\)`, guards] {
+      groups := text.re_find(pattern, s, -1)
+      if !is_undefined(groups) {
+        for g in groups {
+          b := g[0].begin
+          e := g[0].end
+          s = s[:b] + text.repeat("Q", e-b) + s[e:]
+        }
+      }
+    }
+    if !text.re_match(`["“”()]`, s) {
+      stops := text.re_find(`[.?!]+[)\]}'’]*(?:\s+|$)|\z`, s, -1)
+      n := 0
+      start := 0
+      for stop in stops {
+        if text.re_match(`[\p{L}\p{N}]`, s[start:stop[0].end]) { n++ }
+        start = stop[0].end
+      }
+      if n > max {
+        span := text.re_find(`(?s)\S(?:.*\S)?`, scope, 1)[0][0]
+        matches = [{
+          begin: span.begin, end: span.end,
+          message: "Paragraph length estimate: " + string(n) +
+            " sentences, limit " + string(max) + ". Split this paragraph."
+        }]
+      }
+    }
+  }

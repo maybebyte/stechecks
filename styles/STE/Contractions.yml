@@ -1,0 +1,7 @@
+extends: existence
+message: "Contraction '%s' found. Write the full words."
+level: warning
+scope: text
+ignorecase: true
+raw:
+  - '\b(?:(?:are|could|did|does|do|had|has|have|is|must|need|should|was|were|would)n[''’]t|can[''’]t|won[''’]t|i[''’](?:m|ve|ll|d)|(?:you|we|they)[''’](?:re|ve|ll|d)|(?:he|she|it)[''’](?:s|ll|d)|(?:that|there|what)[''’]s)\b'

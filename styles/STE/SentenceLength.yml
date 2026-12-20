@@ -1,0 +1,88 @@
+extends: script
+message: "Sentence length estimate exceeds the limit of ${max} words. Split this sentence."
+level: suggestion
+scope: text & ~heading
+params:
+  max: 25
+  note_max: 25
+script: |
+  text := import("text")
+  matches := []
+  // Keep byte offsets into scope. Vale maps these back to source columns.
+  // Ignore inline-code asterisks in tokens, not in the source used for spans.
+  // Titles, formulas, multiword names,
+  // other units and rich formatting cannot be identified reliably.
+  unit := `(?:ms|s|min|h|mm|cm|m|km|g|kg|°C|°F|%|KB|MB|GB|a_m_|p_m_)`
+  word := `[\p{L}\p{N}_%°]+(?:[.'’-][\p{L}\p{N}_%°]+)*`
+  number := `\d+(?:\.\d+)?`
+  tokens := `No_\s*` + number + `|` + number + `\s+` + unit + `(?:\b|$|[^\p{L}\p{N}_])|` + word
+  // The last period of an abbreviation can also end a sentence.
+  guards := `(?i:\b(?:e\.g\.|i\.e\.|a\.m\.|p\.m\.))|\b(?:[A-Za-z]\.){2,}|\bNo\.\s*\d|(?:^|[^\p{L}\p{N}])(?:\p{Lu}\.\s+)+\p{Lu}`
+  terminal := `[.?!]+[)\]}'’]*(?:\s+|$)`
+  quotes := `"[^"“”]*"|“[^"“”]*”`
+  parens := `\([^()]*\)`
+  mask := func(s, pattern) {
+    groups := text.re_find(pattern, s, -1)
+    if !is_undefined(groups) {
+      for g in groups {
+        b := g[0].begin
+        e := g[0].end
+        s = s[:b] + text.repeat("Q", e-b) + s[e:]
+      }
+    }
+    return s
+  }
+  check := func(s, offset, limit) {
+    start := 0
+    stops := text.re_find(terminal + `|\z`, s, -1)
+    for stop in stops {
+      part := s[start:stop[0].end]
+      ws := text.re_find(tokens, part, -1)
+      if !is_undefined(ws) && len(ws) > limit {
+        span := text.re_find(`(?s)\S(?:.*\S)?`, part, 1)[0][0]
+        matches = append(matches, {
+          begin: offset + start + span.begin,
+          end: offset + start + span.end,
+          message: "Sentence length estimate: " + string(len(ws)) +
+            " words, limit " + string(limit) + ". Split this sentence."
+        })
+      }
+      start = stop[0].end
+    }
+  }
+  block := func(s, offset) {
+    limit := max
+    label := text.re_find(`(?i)^[\s\p{Z}]*NOTE:[\s\p{Z}]*`, s, 1)
+    if !is_undefined(label) {
+      limit = note_max
+      offset += label[0][0].end
+      s = s[label[0][0].end:]
+    }
+    s = mask(s, quotes)
+    protected := text.re_find(guards, s, -1)
+    if !is_undefined(protected) {
+      for g in protected {
+        b := g[0].begin
+        e := g[0].end
+        s = s[:b] + text.replace(s[b:e], ".", "_", -1) + s[e:]
+      }
+    }
+    outer := mask(s, parens)
+    // Skip the ambiguous block, not the following paragraph.
+    if text.re_match(`["“”]`, s) || text.re_match(`[()]`, outer) { return }
+    check(outer, offset, limit)
+    groups := text.re_find(parens, s, -1)
+    if !is_undefined(groups) {
+      for g in groups {
+        check(s[g[0].begin+1:g[0].end-1], offset + g[0].begin + 1, limit)
+      }
+    }
+  }
+  // Markdown supplies parsed items. In plain text only simple line markers
+  // are reliable; joined lists and ambiguous formatting can merge units.
+  boundaries := text.re_find(`(?m)\r?\n[ \t]*\r?\n|^[ \t]*(?:[-+•*]|\d+[.)])[ \t]+|\z`, scope, -1)
+  start := 0
+  for boundary in boundaries {
+    if boundary[0].begin > start { block(scope[start:boundary[0].begin], start) }
+    start = boundary[0].end
+  }

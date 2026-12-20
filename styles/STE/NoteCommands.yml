@@ -1,0 +1,20 @@
+extends: script
+message: "STE.NoteCommands: This note opens with a possible instruction. Review whether it belongs in a step."
+level: suggestion
+scope: paragraph
+script: |
+  text := import("text")
+  matches := []
+  // Keep indentation and the required object word outside the reported opening.
+  label := `NOTE:[\s\p{Z}]*`
+  direct := `(?:make\s+sure\s+that|do\s+not|you\s+must)`
+  // Script \b is ASCII-only. Keep the original Unicode boundary outside the span.
+  boundary := `(?:$|[^\p{L}\p{Mn}\p{Nd}\p{Pc}\x{200C}\x{200D}])`
+  guarded := `(?:restart|check|remove)\s+the`
+  for pattern in [`(` + label + direct + `)` + boundary, `(` + label + guarded + `)\s+[\p{L}\p{N}]`] {
+    found := text.re_find(`(?i)^[\s\p{Z}]*` + pattern, scope, 1)
+    if !is_undefined(found) {
+      span := found[0][1]
+      matches = [{begin: span.begin, end: span.end}]
+    }
+  }
