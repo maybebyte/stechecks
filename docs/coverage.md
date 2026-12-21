@@ -185,8 +185,9 @@ Limits:
 
 Flags a paragraph that starts with `NOTE:` (any letter case) followed directly
 by a phrase that usually opens an instruction: `make sure that`, `do not`,
-`you must`, or `restart the`, `check the` or `remove the` followed by
-whitespace and then a letter or number. Whitespace before the label is allowed.
+`you must`, or `restart the`, `check the`, `remove the`, `save the` or
+`close the` followed by whitespace and then a letter or number. Whitespace
+before the label is allowed.
 The finding covers the label and the opening phrase, not the word after `the`.
 
 `NOTE: Check the 2 cables.` is flagged. `NOTE: Check the "x".` and a note that

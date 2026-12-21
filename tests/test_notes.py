@@ -139,6 +139,22 @@ def test_object_required_for_new_openings(passage: Passage) -> None:
     )
 
 
+def test_save_and_close_require_objects_and_respect_opt_out(passage: Passage) -> None:
+    source = (
+        "NOTE: Save the file.\n\n"
+        "Note: Close the valve.\n\n"
+        "NOTE: Save time by using presets.\n\n"
+        "NOTE: Close the.\n\n"
+        "NOTE: The valve is closed."
+    )
+    passage.check(
+        source,
+        [(COMMAND, 1, 1, 14, "suggestion"), (COMMAND, 3, 1, 15, "suggestion")],
+        [],
+    )
+    passage.check(source, [], [], f"{COMMAND} = NO\n")
+
+
 def test_only_initial_literal_label_changes_the_limit(passage: Passage) -> None:
     source = (
         f"  nOte:Do not {words(23)}.\n\nnote:  You must wait.\n\n"
